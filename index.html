@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Course Design Dashboard</title>
+<style>
+    body {
+        margin: 0;
+        font-family: Arial, sans-serif;
+        display: flex;
+        height: 100vh;
+    }
+    .sidebar {
+        background: #2d3e50;
+        color: white;
+        width: 260px;
+        padding: 10px;
+        display: flex;
+        flex-direction: column;
+        overflow-y: auto;
+    }
+    .sidebar h2 {
+        margin-top: 0;
+    }
+    .module {
+        padding: 8px;
+        margin: 5px 0;
+        background: #44576d;
+        cursor: pointer;
+        border-radius: 5px;
+    }
+    .module.active {
+        background: #1abc9c;
+    }
+    .content {
+        flex: 1;
+        padding: 20px;
+        background: #f4f4f4;
+        overflow-y: auto;
+    }
+    .unit {
+        background: white;
+        padding: 10px;
+        margin-bottom: 12px;
+        border-radius: 5px;
+        border: 1px solid #ccc;
+    }
+    .section {
+        margin: 8px 0;
+    }
+    .section strong {
+        display: block;
+        margin-bottom: 4px;
+    }
+    button {
+        margin: 4px 2px;
+        padding: 6px 10px;
+        border: none;
+        border-radius: 4px;
+        cursor: pointer;
+    }
+    .add-btn { background: #1abc9c; color: white; }
+    .delete-btn { background: #e74c3c; color: white; }
+</style>
+</head>
+<body>
+
+<div class="sidebar">
+    <h2 id="courseTitle">Course</h2>
+    <button class="add-btn" onclick="setCourseName()">✏️ Set Course Name</button>
+    <h3>Modules</h3>
+    <div id="moduleList"></div>
+    <button class="add-btn" onclick="addModule()">+ Add Module</button>
+</div>
+
+<div class="content">
+    <h2 id="moduleTitle">Select a Module</h2>
+    <div id="unitList"></div>
+    <button class="add-btn" onclick="addUnit()">+ Add Unit</button>
+</div>
+
+<script>
+let courseData = JSON.parse(localStorage.getItem("courseData")) || { name: "Untitled Course", modules: [] };
+let activeModuleIndex = null;
+
+function saveData() {
+    localStorage.setItem("courseData", JSON.stringify(courseData));
+}
+
+function setCourseName() {
+    const name = prompt("Enter course name:", courseData.name);
+    if (name) {
+        courseData.name = name;
+        saveData();
+        document.getElementById("courseTitle").innerText = name;
+    }
+}
+
+function renderModules() {
+    const list = document.getElementById("moduleList");
+    list.innerHTML = "";
+    courseData.modules.forEach((mod, i) => {
+        const div = document.createElement("div");
+        div.className = "module" + (i === activeModuleIndex ? " active" : "");
+        div.innerHTML = mod.name;
+        div.onclick = () => selectModule(i);
+        list.appendChild(div);
+    });
+    document.getElementById("courseTitle").innerText = courseData.name;
+}
+
+function renderUnits() {
+    const unitList = document.getElementById("unitList");
+    unitList.innerHTML = "";
+    if (activeModuleIndex === null) return;
+    courseData.modules[activeModuleIndex].units.forEach((unit, i) => {
+        const div = document.createElement("div");
+        div.className = "unit";
+        div.innerHTML = `
+            <strong>${unit.name}</strong>
+            <div class="section"><strong>Objectives:</strong> ${unit.objectives.join(", ") || "None"}</div>
+            <div class="section"><strong>Activities:</strong> ${unit.activities.join(", ") || "None"}</div>
+            <div class="section"><strong>Outcomes:</strong> ${unit.outcomes.join(", ") || "None"}</div>
+            <div class="section"><strong>Assessment:</strong> ${unit.assessments.join(", ") || "None"}</div>
+            <button class="add-btn" onclick="editUnit(${i})">✏️ Edit</button>
+            <button class="delete-btn" onclick="deleteUnit(${i})">🗑 Delete</button>
+        `;
+        unitList.appendChild(div);
+    });
+}
+
+function selectModule(index) {
+    activeModuleIndex = index;
+    document.getElementById("moduleTitle").innerText = courseData.modules[index].name;
+    renderModules();
+    renderUnits();
+}
+
+function addModule() {
+    const name = prompt("Module name:");
+    if (!name) return;
+    courseData.modules.push({ name, units: [] });
+    saveData();
+    renderModules();
+}
+
+function addUnit() {
+    if (activeModuleIndex === null) return alert("Select a module first!");
+    const name = prompt("Unit name:");
+    if (!name) return;
+    courseData.modules[activeModuleIndex].units.push({
+        name,
+        objectives: [],
+        activities: [],
+        outcomes: [],
+        assessments: []
+    });
+    saveData();
+    renderUnits();
+}
+
+function editUnit(index) {
+    const unit = courseData.modules[activeModuleIndex].units[index];
+    const objectives = prompt("Learning Objectives (comma-separated):", unit.objectives.join(", "));
+    const activities = prompt("Activities (comma-separated):", unit.activities.join(", "));
+    const outcomes = prompt("Learning Outcomes (comma-separated):", unit.outcomes.join(", "));
+    const assessments = prompt("Assessments (comma-separated):", unit.assessments.join(", "));
+    
+    unit.objectives = objectives ? objectives.split(",").map(s => s.trim()) : [];
+    unit.activities = activities ? activities.split(",").map(s => s.trim()) : [];
+    unit.outcomes = outcomes ? outcomes.split(",").map(s => s.trim()) : [];
+    unit.assessments = assessments ? assessments.split(",").map(s => s.trim()) : [];
+    
+    saveData();
+    renderUnits();
+}
+
+function deleteUnit(index) {
+    courseData.modules[activeModuleIndex].units.splice(index, 1);
+    saveData();
+    renderUnits();
+}
+
+// Initial render
+renderModules();
+if (activeModuleIndex !== null) renderUnits();
+</script>
+
+</body>
+</html>
